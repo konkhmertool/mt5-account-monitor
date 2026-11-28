@@ -713,7 +713,9 @@ async function restore(){
     );
     if(!current)continue;
     current.accountData={...(current.accountData||{}),...(fresh.accountData||{})};
-    current.accountType=detectAccountType({...current,...fresh,accountData:current.accountData});
+    // Preserve the account type explicitly assigned when it was added from the selected tab.
+    // A later refresh must not reclassify it from an ambiguous broker server name.
+    if(!['real','demo'].includes(current.accountType))current.accountType=detectAccountType({...current,...fresh,accountData:current.accountData});
     current.login=fresh.login||current.login;
     current.server=fresh.server||current.server;
     if(!current.alias)current.alias=current.login;
@@ -899,7 +901,7 @@ $('addAccountForm').addEventListener('submit',async e=>{
       body:JSON.stringify({login,server,pairingCode,deviceId:deviceId()})
     });
 
-    const paired={token:r.token,login,server,alias,accountData:null,accountType:detectAccountType({server})};
+    const paired={token:r.token,login,server,alias,accountData:null,accountType:accountView};
     accounts=merge(readSaved(),accounts);
     accounts=merge(accounts,[paired]);
     save();
