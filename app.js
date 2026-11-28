@@ -6,6 +6,7 @@ const LEGACY_KEY='mab_kaakoo_client_session_v1';
 const DEVICE_KEY='mab_kaakoo_device_id';
 const $=id=>document.getElementById(id);
 let accounts=[],selectedAccountKey=null,period='today',fromDate='',toDate='';
+let accountView=localStorage.getItem('mab_kaakoo_account_view_v1')==='demo'?'demo':'real';
 
 const BACKUP_KEY='mab_kaakoo_paired_accounts_backup_v1';
 const KNOWN_ACCOUNT_KEYS=[ACCOUNTS_KEY,BACKUP_KEY,'mab_kaakoo_accounts_v1','mab_kaakoo_accounts','mt5_monitor_accounts','mt5Accounts'];
@@ -51,6 +52,7 @@ function save({allowEmpty=false}={}){
   }
   // Persist the current list exactly as-is.
   // Do not merge old storage here, or removed accounts may return.
+  ensureAccountTypes(accounts);
   const unique=[];
   for(const a of accounts){
     if(!a||!a.token)continue;
@@ -73,6 +75,44 @@ function save({allowEmpty=false}={}){
 }
 
 function key(a){return a.login+'|'+a.server}
+
+// Account category is stored on each browser-local account record.
+// Prefer an explicit type already present in account data; otherwise use
+// the broker server name as a fallback (e.g. Broker-Demo / Broker-Real).
+function detectAccountType(a){
+  const data=a?.accountData||{};
+  const raw=[data.accountType,data.account_type,data.trade_mode,data.account_mode,
+    data.tradeMode,data.account_trade_mode,a?.accountType,a?.account_type,a?.trade_mode,a?.account_mode]
+    .find(v=>v!==undefined&&v!==null&&String(v).trim()!=='');
+  if(raw!==undefined){
+    const value=String(raw).trim().toLowerCase();
+    // MQL5 ENUM_ACCOUNT_TRADE_MODE: DEMO=0, CONTEST=1, REAL=2.
+    if(['demo','0','1','account_trade_mode_demo','contest'].includes(value)||value.includes('demo'))return 'demo';
+    if(['real','2','account_trade_mode_real'].includes(value)||value.includes('real'))return 'real';
+  }
+  const server=String(a?.server||data.broker_server||'').toLowerCase();
+  if(/(^|[^a-z])demo([^a-z]|$)|-demo|_demo| demo/.test(server))return 'demo';
+  if(/(^|[^a-z])real([^a-z]|$)|-real|_real| real/.test(server))return 'real';
+  // Existing accounts with no detectable metadata remain visible in the
+  // default Real view instead of disappearing during the upgrade.
+  return 'real';
+}
+function ensureAccountTypes(list){
+  for(const a of list){if(a&&!['real','demo'].includes(a.accountType))a.accountType=detectAccountType(a);}
+  return list;
+}
+function visibleAccounts(){return accounts.filter(a=>(a.accountType||detectAccountType(a))===accountView)}
+function setAccountView(view){
+  accountView=view==='demo'?'demo':'real';
+  localStorage.setItem('mab_kaakoo_account_view_v1',accountView);
+  selectedAccountKey=null;
+  document.querySelectorAll('.account-type-tab').forEach(button=>{
+    const active=button.dataset.accountView===accountView;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',active?'true':'false');
+  });
+  render();
+}
 function currency(a){return a.accountData?.currency||''}
 
 // Keep Cent currency above standard USD wherever currencies are grouped.
@@ -173,9 +213,9 @@ async function api(path,opt={}){
 
 function accountData(a){return a.accountData||{}}
 
-function allPositions(){
+function allPositions(list=visibleAccounts()){
   const rows=[];
-  for(const a of accounts){
+  for(const a of list){
     let raw=val(a,'positions_json'),ps=[];
     try{
       ps=typeof raw==='string'?JSON.parse(raw||'[]'):(Array.isArray(raw)?raw:[]);
@@ -322,7 +362,7 @@ async function sendAccountCommand(account, commandType){
 }
 
 function render(){
-  const usable=accounts;
+  const usable=visibleAccounts();
   const selected=usable.find(a=>key(a)===selectedAccountKey)||null;
 
   $('profitScope').textContent=selected?(selected.alias||selected.login):'all accounts';
@@ -649,7 +689,7 @@ async function fetchAccount(a){
 async function restore(){
   $('systemStatus').textContent='Restoring';
   const saved=readSaved();
-  accounts=merge(accounts,saved);
+  accounts=ensureAccountTypes(merge(accounts,saved));
   render();
 
   const refreshed=[];
@@ -673,6 +713,7 @@ async function restore(){
     );
     if(!current)continue;
     current.accountData={...(current.accountData||{}),...(fresh.accountData||{})};
+    current.accountType=detectAccountType({...current,...fresh,accountData:current.accountData});
     current.login=fresh.login||current.login;
     current.server=fresh.server||current.server;
     if(!current.alias)current.alias=current.login;
@@ -817,6 +858,7 @@ function closeModal(){
   $('addAccountForm').reset();
 }
 
+document.querySelectorAll('.account-type-tab').forEach(button=>button.addEventListener('click',()=>setAccountView(button.dataset.accountView)));
 $('openAdd').addEventListener('click',openModal);
 $('emptyAdd').addEventListener('click',openModal);
 $('closeModal').addEventListener('click',closeModal);
@@ -857,7 +899,7 @@ $('addAccountForm').addEventListener('submit',async e=>{
       body:JSON.stringify({login,server,pairingCode,deviceId:deviceId()})
     });
 
-    const paired={token:r.token,login,server,alias,accountData:null};
+    const paired={token:r.token,login,server,alias,accountData:null,accountType:detectAccountType({server})};
     accounts=merge(readSaved(),accounts);
     accounts=merge(accounts,[paired]);
     save();
@@ -879,5 +921,6 @@ $('addAccountForm').addEventListener('submit',async e=>{
 });
 
 addAccountActionStyles();
+setAccountView(accountView);
 setPeriod('today');
 restore().then(startLiveDashboard);

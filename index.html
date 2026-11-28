@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0c1118">
 <title>Mab KaaKoo | MT5 Account Monitor</title>
-<link rel="stylesheet" href="style.css?v=20261119-webcontrols">
+<link rel="stylesheet" href="style.css?v=20261128-account-tabs">
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 <body>
@@ -16,7 +16,13 @@
 </header>
 <main class="dashboard">
   <section class="profit-section">
-    <div class="profit-title"><strong>Total profit</strong><span id="profitScope">all accounts</span></div>
+    <div class="profit-heading-row">
+      <div class="account-type-tabs" role="group" aria-label="Account type">
+        <button type="button" class="account-type-tab active" data-account-view="real" aria-pressed="true">Real Account</button>
+        <button type="button" class="account-type-tab" data-account-view="demo" aria-pressed="false">Demo Account</button>
+      </div>
+      <div class="profit-title"><strong>Total profit</strong><span id="profitScope">all accounts</span></div>
+    </div>
     <div class="filter-line">
       <div class="period-tabs" id="periodTabs">
         <button class="period active" data-period="today">Today</button>
@@ -92,6 +98,6 @@
     <p class="modal-note">No MT5 password needed — the data comes from the EA running in the account's own terminal. Only people who know the pairing code can open the account.</p>
   </div>
 </div>
-<script src="app.js"></script>
+<script src="app.js?v=20261128-account-tabs"></script>
 </body>
 </html>
