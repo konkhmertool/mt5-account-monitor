@@ -275,3 +275,7 @@ button,input{font:inherit}
   .account-type-tabs{width:100%}
   .account-type-tab{flex:1;padding:8px 6px}
 }
+
+
+/* TradingView navigation link shares the Real/Demo tab appearance. */
+.account-type-nav-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}

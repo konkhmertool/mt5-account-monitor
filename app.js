@@ -6,6 +6,8 @@ const LEGACY_KEY='mab_kaakoo_client_session_v1';
 const DEVICE_KEY='mab_kaakoo_device_id';
 const $=id=>document.getElementById(id);
 let accounts=[],selectedAccountKey=null,period='today',fromDate='',toDate='';
+const accountViewParam=new URLSearchParams(window.location.search).get('accountView');
+if(accountViewParam==='real'||accountViewParam==='demo')localStorage.setItem('mab_kaakoo_account_view_v1',accountViewParam);
 let accountView=localStorage.getItem('mab_kaakoo_account_view_v1')==='demo'?'demo':'real';
 
 const BACKUP_KEY='mab_kaakoo_paired_accounts_backup_v1';
@@ -860,7 +862,7 @@ function closeModal(){
   $('addAccountForm').reset();
 }
 
-document.querySelectorAll('.account-type-tab').forEach(button=>button.addEventListener('click',()=>setAccountView(button.dataset.accountView)));
+document.querySelectorAll('button.account-type-tab').forEach(button=>button.addEventListener('click',()=>setAccountView(button.dataset.accountView)));
 $('openAdd').addEventListener('click',openModal);
 $('emptyAdd').addEventListener('click',openModal);
 $('closeModal').addEventListener('click',closeModal);
