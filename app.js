@@ -6,6 +6,7 @@ const LEGACY_KEY='mab_kaakoo_client_session_v1';
 const DEVICE_KEY='mab_kaakoo_device_id';
 const $=id=>document.getElementById(id);
 let accounts=[],selectedAccountKey=null,period='today',fromDate='',toDate='';
+let orderAccount=null,orderSide='buy';
 const accountViewParam=new URLSearchParams(window.location.search).get('accountView');
 if(accountViewParam==='real'||accountViewParam==='demo')localStorage.setItem('mab_kaakoo_account_view_v1',accountViewParam);
 let accountView=localStorage.getItem('mab_kaakoo_account_view_v1')==='demo'?'demo':'real';
@@ -363,6 +364,56 @@ async function sendAccountCommand(account, commandType){
   }
 }
 
+
+function openOrderModal(account,side){
+  orderAccount=account;orderSide=side;
+  const symbol=String(accountData(account).symbol||'').trim();
+  $('orderModalTitle').textContent=(side==='buy'?'BUY':'SELL')+' · '+(symbol||'Symbol unavailable');
+  $('orderModalTitle').className=side==='buy'?'order-title-buy':'order-title-sell';
+  $('orderModalAccount').textContent=(account.alias||account.login)+' · '+account.login+' · '+account.server+' · '+(symbol||'No symbol reported');
+  $('orderVolume').value='';
+  $('orderPrice').value='';
+  $('orderMessage').textContent='';
+  $('orderMessage').className='form-message';
+  document.querySelector('input[name="orderType"][value="market"]').checked=true;
+  $('limitPriceWrap').classList.add('hidden');
+  $('orderPrice').required=false;
+  $('orderModal').classList.remove('hidden');
+  $('orderVolume').focus();
+}
+function closeOrderModal(){
+  $('orderModal').classList.add('hidden');
+  $('orderForm').reset();
+  $('orderMessage').textContent='';
+  orderAccount=null;
+}
+async function submitManualOrder(event){
+  event.preventDefault();
+  if(!orderAccount)return;
+  const symbol=String(accountData(orderAccount).symbol||'').trim();
+  const volume=Number($('orderVolume').value);
+  const orderType=document.querySelector('input[name="orderType"]:checked')?.value||'market';
+  const price=Number($('orderPrice').value);
+  const msg=$('orderMessage'),btn=$('submitOrder');
+  if(!symbol){msg.textContent='No trading symbol is available for this account. Make sure the MT5 Monitor EA has uploaded a snapshot.';return;}
+  if(!Number.isFinite(volume)||volume<=0){msg.textContent='Enter a valid lot size.';return;}
+  if(orderType==='limit'&&(!Number.isFinite(price)||price<=0)){msg.textContent='Enter a valid limit price.';return;}
+  if(!window.confirm(`${orderSide.toUpperCase()} ${volume} lot ${symbol} on ${orderAccount.alias||orderAccount.login}?`))return;
+  btn.disabled=true;btn.textContent='SENDING…';msg.textContent='Sending order request to MT5…';
+  try{
+    const payload={commandType:orderSide,symbol,volume,orderType};
+    if(orderType==='limit')payload.price=price;
+    const result=await api('/api/client/commands',{method:'POST',auth:orderAccount.token,body:JSON.stringify(payload)});
+    msg.className='form-message order-success';
+    msg.textContent=`Order request queued (#${result.commandId}). Keep the MT5 terminal connected.`;
+    btn.textContent='QUEUED';
+    setTimeout(()=>{if(!$('orderModal').classList.contains('hidden'))closeOrderModal();},1800);
+  }catch(err){
+    msg.textContent=err.message||'Unable to send order request.';
+    btn.disabled=false;btn.textContent='SUBMIT';
+  }
+}
+
 function render(){
   const usable=visibleAccounts();
   const selected=usable.find(a=>key(a)===selectedAccountKey)||null;
@@ -537,7 +588,17 @@ function render(){
     const view=document.createElement('span');
     view.textContent='View positions →';
     foot.append(last,view);
-    card.append(foot);
+
+    const tradeActions=document.createElement('div');
+    tradeActions.className='manual-trade-row';
+    const buyBtn=document.createElement('button');
+    buyBtn.type='button';buyBtn.className='manual-trade-btn manual-buy';buyBtn.textContent='BUY';
+    buyBtn.addEventListener('click',e=>{e.stopPropagation();openOrderModal(a,'buy');});
+    const sellBtn=document.createElement('button');
+    sellBtn.type='button';sellBtn.className='manual-trade-btn manual-sell';sellBtn.textContent='SELL';
+    sellBtn.addEventListener('click',e=>{e.stopPropagation();openOrderModal(a,'sell');});
+    tradeActions.append(buyBtn,sellBtn);
+    card.append(tradeActions,foot);
 
     // Keep account controls at the very bottom, directly below Last update.
     card.append(webControls);
@@ -864,6 +925,16 @@ function closeModal(){
 
 document.querySelectorAll('button.account-type-tab').forEach(button=>button.addEventListener('click',()=>setAccountView(button.dataset.accountView)));
 $('openAdd').addEventListener('click',openModal);
+$('orderForm').addEventListener('submit',submitManualOrder);
+$('closeOrderModal').addEventListener('click',closeOrderModal);
+$('cancelOrder').addEventListener('click',closeOrderModal);
+$('orderModal').addEventListener('click',e=>{if(e.target===$('orderModal'))closeOrderModal();});
+document.querySelectorAll('input[name="orderType"]').forEach(r=>r.addEventListener('change',()=>{
+  const isLimit=document.querySelector('input[name="orderType"]:checked')?.value==='limit';
+  $('limitPriceWrap').classList.toggle('hidden',!isLimit);
+  $('orderPrice').required=isLimit;
+  if(isLimit)$('orderPrice').focus();
+}));
 $('emptyAdd').addEventListener('click',openModal);
 $('closeModal').addEventListener('click',closeModal);
 $('cancelModal').addEventListener('click',closeModal);
@@ -871,7 +942,7 @@ $('addModal').addEventListener('click',e=>{
   if(e.target===$('addModal'))closeModal();
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape')closeModal();
+  if(e.key==='Escape'){closeModal();closeOrderModal();}
 });
 
 document.querySelectorAll('.period').forEach(b=>

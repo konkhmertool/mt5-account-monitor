@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0c1118">
 <title>Mab KaaKoo | MT5 Account Monitor</title>
-<link rel="stylesheet" href="style.css?v=20261201-tradingview1">
+<link rel="stylesheet" href="style.css?v=20261201-manual-orders1">
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 <body>
@@ -99,6 +99,34 @@
     <p class="modal-note">No MT5 password needed — the data comes from the EA running in the account's own terminal. Only people who know the pairing code can open the account.</p>
   </div>
 </div>
-<script src="app.js?v=20261201-tradingview1"></script>
+
+<div class="modal-backdrop hidden" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+  <div class="modal order-modal">
+    <button class="close-modal" id="closeOrderModal" type="button" aria-label="Close">×</button>
+    <h2 id="orderModalTitle">Place order</h2>
+    <p class="modal-intro" id="orderModalAccount"></p>
+    <form id="orderForm">
+      <label for="orderVolume">Lot size</label>
+      <input id="orderVolume" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter lot size" required>
+      <fieldset class="order-type-fieldset">
+        <legend>Order price</legend>
+        <label class="order-radio"><input type="radio" name="orderType" value="market" checked> Current Price</label>
+        <label class="order-radio"><input type="radio" name="orderType" value="limit"> Limit Price</label>
+      </fieldset>
+      <div id="limitPriceWrap" class="hidden">
+        <label for="orderPrice">Limit price</label>
+        <input id="orderPrice" type="number" min="0.00000001" step="any" inputmode="decimal" placeholder="Enter limit price">
+      </div>
+      <div id="orderMessage" class="form-message" role="status"></div>
+      <div class="modal-actions">
+        <button type="button" class="cancel-button" id="cancelOrder">CANCEL</button>
+        <button type="submit" class="login-button" id="submitOrder">SUBMIT</button>
+      </div>
+    </form>
+    <p class="modal-note">Orders are sent to the selected MT5 account. Verify the symbol, lot size and price before submitting.</p>
+  </div>
+</div>
+
+<script src="app.js?v=20261201-manual-orders1"></script>
 </body>
 </html>

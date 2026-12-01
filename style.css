@@ -279,3 +279,32 @@ button,input{font:inherit}
 
 /* TradingView navigation link shares the Real/Demo tab appearance. */
 .account-type-nav-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+
+/* Manual BUY / SELL order controls */
+.manual-trade-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 2px}
+.manual-trade-btn{border:1px solid transparent;border-radius:7px;padding:9px 12px;font-size:12px;font-weight:800;letter-spacing:.3px;cursor:pointer}
+.manual-trade-btn:active{transform:translateY(1px)}
+.manual-buy{background:#12382f;color:#36e0a5;border-color:#28775f}
+.manual-buy:hover{background:#194b3d}
+.manual-sell{background:#42232a;color:#ff7889;border-color:#8a3e4b}
+.manual-sell:hover{background:#552a33}
+.order-modal{width:min(460px,100%)}
+.order-modal form{gap:10px}
+.order-modal h2{margin-bottom:8px}
+.order-title-buy{color:#36e0a5}
+.order-title-sell{color:#ff7889}
+.order-type-fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}
+.order-type-fieldset legend{color:var(--muted);font-size:12px;padding:0 5px}
+.order-radio{display:flex;align-items:center;gap:7px;font-weight:600!important;margin:0!important}
+.order-radio input{width:auto!important;accent-color:var(--yellow)}
+.order-success{color:var(--green)!important}
+#orderModal .modal-intro{font-size:12px;margin:0}
+#orderModal .modal-note{margin-top:14px}
+#orderModal .modal-actions button{min-width:100px}
+.manual-trade-btn:disabled,#submitOrder:disabled{opacity:.55;cursor:wait}
+@media(max-width:560px){
+  .manual-trade-row{gap:7px;margin-top:10px}
+  .manual-trade-btn{padding:11px 8px;font-size:13px}
+  .order-modal{padding:26px 18px}
+  .order-type-fieldset{gap:12px;flex-direction:column}
+}
