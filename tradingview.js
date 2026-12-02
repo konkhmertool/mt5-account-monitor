@@ -8,8 +8,8 @@
 
   const symbols=[
     {label:'XAUUSD',ticker:'OANDA:XAUUSD',icon:'🟡'},
-    {label:'ETHUSDT',ticker:'BINANCE:ETHUSDT',icon:'💠'},
-    {label:'BTCUSDT',ticker:'BINANCE:BTCUSDT',icon:'₿'},
+	{label:'BTCUSDT',ticker:'BINANCE:BTCUSDT',icon:'₿'},
+    {label:'ETHUSDT',ticker:'BINANCE:ETHUSDT',icon:'💠'},    
     {label:'BNBUSDT',ticker:'BINANCE:BNBUSDT',icon:'🟡'},
     {label:'DX1!',ticker:'ICEUS:DX1!',icon:'💵'},
     {label:'USOIL',ticker:'TVC:USOIL',icon:'🛢️'},
