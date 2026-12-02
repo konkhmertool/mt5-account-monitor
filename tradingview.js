@@ -2,6 +2,7 @@
 'use strict';
 (function(){
   const container=document.getElementById('tvWidgetContainer');
+  const loading=document.getElementById('tvLoading');
   const selector=document.getElementById('tvSymbolSelector');
   if(!container || !selector)return;
 
@@ -28,7 +29,7 @@
 
     container.innerHTML=
       '<div class="tradingview-widget-container__widget"></div>'+
-      '<div class="tv-loading">Loading '+ticker+' chart…</div>';
+      '<div class="tv-loading" id="tvLoading">Loading '+ticker+' chart…</div>';
 
     const config={
       autosize:true,
@@ -44,10 +45,6 @@
       details:true,
       hotlist:false,
       calendar:false,
-
-      // Correct Advanced Chart embed setting:
-      hide_volume:true,
-
       support_host:'https://www.tradingview.com'
     };
 
@@ -57,10 +54,15 @@
     script.async=true;
     script.text=JSON.stringify(config);
 
+    script.onload=()=>{
+      const hint=container.querySelector('.tv-loading');
+      if(hint)hint.remove();
+    };
+
     script.onerror=()=>{
       const hint=container.querySelector('.tv-loading');
       if(hint){
-        hint.textContent='Unable to load TradingView. Check your internet connection.';
+        hint.textContent='Unable to load TradingView. Check your internet connection or browser content blocking.';
       }
     };
 
@@ -74,13 +76,8 @@
     button.dataset.ticker=symbol.ticker;
     button.innerHTML=
       '<span class="tv-symbol-icon" aria-hidden="true">'+
-      symbol.icon+
-      '</span><span>'+symbol.label+'</span>';
-
-    button.addEventListener('click',()=>{
-      loadChart(symbol.ticker);
-    });
-
+      symbol.icon+'</span><span>'+symbol.label+'</span>';
+    button.addEventListener('click',()=>loadChart(symbol.ticker));
     selector.appendChild(button);
   });
 
